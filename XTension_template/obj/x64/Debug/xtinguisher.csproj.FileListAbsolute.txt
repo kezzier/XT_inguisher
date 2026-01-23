@@ -1,0 +1,6 @@
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\bin\x64\Debug\XTinguisher.dll
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\bin\x64\Debug\XTinguisher.pdb
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\obj\x64\Debug\xtinguisher.csproj.AssemblyReference.cache
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\obj\x64\Debug\xtinguisher.csproj.CoreCompileInputs.cache
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\obj\x64\Debug\XTinguisher.dll
+G:\Projects\Project_XTinguisher\github public\XT_inguisher\XTension_template\obj\x64\Debug\XTinguisher.pdb
