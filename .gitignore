@@ -1,0 +1,7 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/XTension_template/obj/Debug
+/XTension_template/obj/Release
+/.vs/XT_xtinguisher/FileContentIndex
