@@ -103,11 +103,22 @@ namespace XTensions
                     HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD ERROR] Files not found");
                     return -1;
                 case "password check? True":
-                    if (output[1] == "no saved login/password") HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD] No saved logins");
-                    if (output[1] == "decrypting login/password pairs") FillCsv(output, uname);
-                    return 0;
+                    switch (output[1])
+                    {
+                        case "no saved login/password":
+                            HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD] No saved logins");
+                            return 0;
+                        case "Error: Unexpected key length":
+                            HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD ERROR] Encryption type could not be determined");
+                            return -1;
+                        case "decrypting login/password pairs":
+                            FillCsv(output, uname);
+                            return 0;
+                    }
+                    HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD] Unexpected output");
+                    return -1;
                 case "no stored passwords":
-                    HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD] No passwords stored");
+                    HelperMethods.OutputMessage($"{DateTime.Now.TimeOfDay}: [FIREPWD] No passwords stored for user {uname}");
                     return 0;
                 case "decrypting login/password pairs":
                     FillCsv(output, uname);

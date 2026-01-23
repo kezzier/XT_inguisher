@@ -2,18 +2,23 @@
  decode Firefox passwords (https://github.com/lclevy/firepwd)
  
  lclevy@free.fr 
- 28 Aug 2013: initial version, Oct 2016: support for logins.json, Feb 2018: support for key4.db, 
- Apr2020: support for NSS 3.49 / Firefox 75.0 : https://hg.mozilla.org/projects/nss/rev/fc636973ad06392d11597620b602779b4af312f6
- 
+ - 28 Aug 2013: initial version,
+ - Oct 2016: support for logins.json,
+ - Feb 2018: support for key4.db,
+ - Apr 2020: support for NSS 3.49 / Firefox 75.0 : https://hg.mozilla.org/projects/nss/rev/fc636973ad06392d11597620b602779b4af312f6
+ - Oct 2025 : support for firefox 144 (by https://github.com/Banaanhangwagen, https://github.com/lclevy/firepwd/pull/29) for logins.json using AES256 instead of 3DES
+
  for educational purpose only, not production level
  integrated into https://github.com/AlessandroZ/LaZagne
  tested with python 3.7.3, PyCryptodome 3.9.0 and pyasn 0.4.8
 
  key3.db is read directly, the 3rd party bsddb python module is NOT needed
  NSS library is NOT needed
- 
+
  profile directory under Win10 is C:\\Users\\[user]\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\[profile_name]
- 
+
+ This edit reduces the output and adds column headers.
+
 '''
 
 from struct import unpack
@@ -212,6 +217,8 @@ def getLoginData():
             print('error: no \'logins\' key in logins.json')
             return []
         for row in jsonLogins['logins']:
+            if 'encryptedUsername' not in row or 'encryptedPassword' not in row:
+                continue
             encUsername = row['encryptedUsername']
             encPassword = row['encryptedPassword']
             logins.append((decodeLoginData(encUsername), decodeLoginData(encPassword), row['hostname']))
@@ -414,7 +421,7 @@ def getKey(masterPassword, directory):
                 decoded_a11 = decoder.decode(a11)
                 # decrypt master key
                 clearText, algo = decryptPBE(decoded_a11, masterPassword, globalSalt)
-                return clearText[:24], algo
+                return clearText, algo
             else:
                 print('no saved login/password')
         return None, None
@@ -441,16 +448,45 @@ if key is None:
 logins = getLoginData()
 if len(logins) == 0:
     print('no stored passwords')
+    sys.exit()
+
+final_key = None
+cipher_class = None
+block_size = None
+if len(key) == 32:  # 3DES
+    # print('Using 3DES (32-byte key, truncated to 24)')
+    final_key = key[:24]
+    cipher_class = DES3
+    block_size = 8
+elif len(key) == 48:  # AES-256
+    # print('Using AES-256 (48-byte key, truncated to 32)')
+    final_key = key[:32]
+    cipher_class = AES
+    block_size = AES.block_size
 else:
-    print('decrypting login/password pairs')
-if algo == '1.2.840.113549.1.12.5.1.3' or algo == '1.2.840.113549.1.5.13':
-    print("URL,login,password")
-    for i in logins:
+    print(f"Error: Unexpected key length")
+    sys.exit()
+
+print('decrypting login/password pairs')
+print("URL,login,password")
+# Loop to decrypt all logins
+for i in logins:
+    try:
         assert i[0][0] == CKA_ID
-        print('%20s' % (i[2]), end=',')  # site URL
-        iv = i[0][1]
-        ciphertext = i[0][2]
-        print(unpad(DES3.new(key, DES3.MODE_CBC, iv).decrypt(ciphertext), 8).decode("utf-8"), end=',')
-        iv = i[1][1]
-        ciphertext = i[1][2]
-        print(unpad(DES3.new(key, DES3.MODE_CBC, iv).decrypt(ciphertext), 8).decode("utf-8"))
+        print(i[2], end=',')  # site URL
+
+        # Decrypt username
+        iv_user = i[0][1]
+        ciphertext_user = i[0][2]
+        decrypted_user = unpad(cipher_class.new(final_key, cipher_class.MODE_CBC, iv_user).decrypt(ciphertext_user), block_size)
+        print(decrypted_user.decode("utf-8"), end=',')
+
+        # Decrypt password
+        iv_pass = i[1][1]
+        ciphertext_pass = i[1][2]
+        decrypted_pass = unpad(cipher_class.new(final_key, cipher_class.MODE_CBC, iv_pass).decrypt(ciphertext_pass), block_size)
+        print(decrypted_pass.decode("utf-8"))
+
+    except Exception as e:
+        continue
+        # print(f"Error decrypting entry for {i[2]}, {e}")
